@@ -2,9 +2,9 @@
 
 import Feed from "@/components/feed/FeedContainer";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="font-sans">
+    <div className="min-h-screen bg-gray-50">
       <Feed />
     </div>
   );

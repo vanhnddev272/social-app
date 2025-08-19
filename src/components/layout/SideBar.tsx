@@ -15,11 +15,10 @@ export default function Sidebar() {
     <div className="sticky top-[84px] w-72 h-[calc(100vh_-_84px)] self-start border-r border-border px-8 py-6 flex flex-col justify-between items-center">
       <div>
         {session?.user && (
-          <Link href={"/profile"}>
+          <Link href={`/profile/${session.user.user.username}`}>
             <div className="flex items-center gap-3 mb-6">
-              {/* //TODO: fix Image tag */}
               <Image
-                src={session.user.image ?? "/images/default-avatar.png"}
+                src={session.user.user.avatar ?? "/images/default-avatar.png"}
                 alt="avatar"
                 width={40}
                 height={40}

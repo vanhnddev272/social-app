@@ -9,7 +9,13 @@ type PostGalleryProps = {
 
 const getPostPhotosLayout = (urls: string[]) => {
   if (urls.length === 1) {
-    return urls.map((src) => ({ src, width: 4, height: 3 }));
+    // For single images, use a more square-ish aspect ratio to avoid cropping
+    return urls.map((src) => ({ src, width: 3, height: 4 }));
+  }
+
+  if (urls.length === 2) {
+    // For 2 images, display side by side
+    return urls.map((src) => ({ src, width: 2, height: 3 }));
   }
 
   if (urls.length === 3 || urls.length === 4) {
@@ -19,15 +25,17 @@ const getPostPhotosLayout = (urls: string[]) => {
     ];
   }
 
+  // For 5+ images, use square format
   return urls.map((src) => ({ src, width: 1, height: 1 }));
 };
 
 const PostGallery: React.FC<PostGalleryProps> = ({ imageUrls = [] }) => {
   const photos = getPostPhotosLayout(imageUrls);
+  const direction = imageUrls.length > 1 ? "column" : "row";
 
   return (
     <div className="rounded-lg overflow-hidden">
-      <Gallery photos={photos} direction="column" margin={4} />
+      <Gallery photos={photos} direction={direction} margin={4} />
     </div>
   );
 };
