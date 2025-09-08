@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import {
   ProfileStats as ProfileStatsType,
@@ -12,10 +13,12 @@ import ProfilePosts from "./ProfilePosts";
 import { Loader2 } from "lucide-react";
 import {
   useUserProfileByUsername,
+  useCurrentUserProfile,
   useUserPosts,
   useUpdatePost,
   useDeletePost,
 } from "@/hooks/useProfile";
+import TypeDeleteLoop from "../common/TypeWriter";
 
 type Props = { username?: string };
 
@@ -23,17 +26,32 @@ export default function ProfileContainer({ username }: Props) {
   const { data: session } = useSession();
   const sessionUserId = session?.user?.user?._id;
 
+  const [userProfile, setUserProfile] = useState<UserProfile | undefined>(
+    undefined
+  );
+
   const {
     data: profileByUsername,
     isLoading: profileByUsernameLoading,
     error: profileByUsernameError,
   } = useUserProfileByUsername(username);
 
-  console.log("profileByUsername", profileByUsername);
+  const {
+    data: currentUserProfileData,
+    isLoading: currentUserProfileLoading,
+    error: currentUserProfileError,
+  } = useCurrentUserProfile();
 
-  const userProfile: UserProfile | undefined = username
-    ? profileByUsername || undefined
-    : undefined;
+  // Update local state when profile data changes
+  useEffect(() => {
+    if (username && profileByUsername) {
+      setUserProfile(profileByUsername);
+    } else if (!username && currentUserProfileData) {
+      setUserProfile(currentUserProfileData);
+    }
+  }, [profileByUsername, currentUserProfileData, username]);
+
+  const currentUserProfile: UserProfile | undefined = userProfile;
 
   const selectedUserId = username ? profileByUsername?._id : sessionUserId;
 
@@ -68,6 +86,10 @@ export default function ProfileContainer({ username }: Props) {
     deletePostMutation.mutate(postId);
   };
 
+  const handleProfileUpdate = (updatedUser: UserProfile) => {
+    setUserProfile(updatedUser);
+  };
+
   // If viewing by username, allow viewing without session; otherwise require session
   if (!username && !session) {
     return (
@@ -81,8 +103,12 @@ export default function ProfileContainer({ username }: Props) {
     );
   }
 
-  const isProfileLoading = profileByUsernameLoading;
-  const profileError = profileByUsernameError;
+  const isProfileLoading = username
+    ? profileByUsernameLoading
+    : currentUserProfileLoading;
+  const profileError = username
+    ? profileByUsernameError
+    : currentUserProfileError;
 
   if (isProfileLoading || postsLoading) {
     return (
@@ -114,7 +140,21 @@ export default function ProfileContainer({ username }: Props) {
 
   return (
     <div className="max-w-4xl mx-auto">
-      {userProfile && <ProfileHeader user={userProfile} />}
+      {currentUserProfile && (
+        <ProfileHeader
+          user={currentUserProfile}
+          isOwnProfile={!username || currentUserProfile._id === sessionUserId}
+          onProfileUpdate={handleProfileUpdate}
+        />
+      )}
+      {/* <div className="grid place-items-center bg-white py-2">
+        <TypeDeleteLoop
+          words={["Accelerating", "Building", "Scaling"]}
+          className="text-6xl md:text-8xl font-extrabold tracking-tight"
+          caret="#16b7ff"
+          gradient={["#0a54ff", "#20d2ff"]}
+        />
+      </div> */}
       <ProfileStats stats={mockStats} />
       <ProfilePosts
         posts={posts}

@@ -53,12 +53,42 @@ export const useCreatePost = () => {
 
   return useMutation({
     mutationFn: createPost,
-    onSuccess: (newPost) => {
+    onSuccess: (response) => {
+      console.log("Create post response:", response);
+
       // Add the new post to the beginning of the feed
+      // Handle different possible response structures
+      const newPost = response.data || response.post || response;
+
+      if (!newPost) {
+        console.error("No post data found in response:", response);
+        return;
+      }
+
+      if (!newPost._id) {
+        console.error("Post missing _id field:", newPost);
+        return;
+      }
+
       queryClient.setQueryData<InfiniteData<ApiPostResponse>>(
         ["feedPosts"],
         (oldData) => {
-          if (!oldData) return oldData;
+          if (!oldData) {
+            console.log("No existing feed data, creating new structure");
+            return {
+              pages: [
+                {
+                  message: "",
+                  posts: [newPost],
+                  total: 1,
+                  page: 1,
+                  limit: 10,
+                  totalPages: 1,
+                },
+              ],
+              pageParams: [1],
+            };
+          }
 
           return {
             ...oldData,
@@ -66,7 +96,7 @@ export const useCreatePost = () => {
               if (index === 0) {
                 return {
                   ...page,
-                  posts: [newPost.data, ...page.posts],
+                  posts: [newPost, ...page.posts],
                 };
               }
               return page;
@@ -74,6 +104,9 @@ export const useCreatePost = () => {
           };
         }
       );
+    },
+    onError: (error) => {
+      console.error("Error creating post:", error);
     },
   });
 };

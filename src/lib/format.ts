@@ -21,7 +21,11 @@ export function formatDate(dateString: string): string {
   return date.toLocaleDateString();
 }
 
-export function getInitials(name: string): string {
+export function getInitials(name?: string): string {
+  if (!name || typeof name !== "string") {
+    return "U";
+  }
+
   return name
     .split(" ")
     .map((n) => n[0])

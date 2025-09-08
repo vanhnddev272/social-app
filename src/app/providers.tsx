@@ -3,6 +3,7 @@
 import AuthProvider from "@/providers/session-provider";
 import { useAuth } from "@/hooks/useAuth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/sonner";
 import React from "react";
 
 // Create a client
@@ -30,6 +31,7 @@ export default function Provider({ children }: { children: React.ReactNode }) {
           <AuthWrapper>{children}</AuthWrapper>
         </AuthProvider>
       </QueryClientProvider>
+      <Toaster />
     </>
   );
 }

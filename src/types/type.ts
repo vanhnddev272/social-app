@@ -35,6 +35,9 @@ export type UserProfile = {
   bio?: string;
   phone?: string;
   username?: string;
+  location?: string;
+  website?: string;
+  dateOfBirth?: string;
   followers: string[];
   following: string[];
   updatedAt: string;

@@ -7,18 +7,20 @@ import Image from "next/image";
 import { Button } from "../ui/button";
 import SidebarMenu from "../sidebar/SidebarMenu";
 import Link from "next/link";
+import { useCurrentUserProfile } from "@/hooks/useProfile";
 
 export default function Sidebar() {
   const { data: session } = useSession();
+  const { data: currentUser, isLoading: userLoading } = useCurrentUserProfile();
 
   const SidebarContent = () => (
     <div className="sticky top-[84px] w-72 h-[calc(100vh_-_84px)] self-start border-r border-border px-8 py-6 flex flex-col justify-between items-center">
       <div>
-        {session?.user && (
-          <Link href={`/profile/${session.user.user.username}`}>
+        {currentUser && (
+          <Link href={`/${currentUser.username}`}>
             <div className="flex items-center gap-3 mb-6">
               <Image
-                src={session.user.user.avatar ?? "/images/default-avatar.png"}
+                src={currentUser.avatar ?? "/images/default-avatar.png"}
                 alt="avatar"
                 width={40}
                 height={40}
@@ -26,11 +28,9 @@ export default function Sidebar() {
               />
               <div>
                 <p className="text-sm font-medium text-text">
-                  {session.user.name ?? session.user.user.username}
+                  {currentUser.username ?? currentUser.email}
                 </p>
-                <p className="text-xs text-text-light">
-                  {session.user.email ?? session.user.user.email}
-                </p>
+                <p className="text-xs text-text-light">{currentUser.email}</p>
               </div>
             </div>
           </Link>

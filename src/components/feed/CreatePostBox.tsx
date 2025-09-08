@@ -8,13 +8,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSession } from "next-auth/react";
 
 interface CreatePostProps {
-  onPost: (content: string, images?: string[]) => void;
+  onPost: (content: string, images?: File[]) => void;
 }
 
 export default function CreatePost({ onPost }: CreatePostProps) {
   const { data: session } = useSession();
   const [content, setContent] = useState("");
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<{ file: File; preview: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -23,7 +23,9 @@ export default function CreatePost({ onPost }: CreatePostProps) {
 
     setIsSubmitting(true);
     try {
-      await onPost(content.trim(), images.length > 0 ? images : undefined);
+      const imageFiles =
+        images.length > 0 ? images.map((img) => img.file) : undefined;
+      await onPost(content.trim(), imageFiles);
       setContent("");
       setImages([]);
     } catch (error) {
@@ -37,16 +39,20 @@ export default function CreatePost({ onPost }: CreatePostProps) {
     const files = e.target.files;
     if (!files) return;
 
-    // For now, we'll just create placeholder URLs
-    // In a real app, you'd upload to a service like Cloudinary
-    const newImages = Array.from(files).map((file) =>
-      URL.createObjectURL(file)
-    );
+    const newImages = Array.from(files).map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
     setImages((prev) => [...prev, ...newImages]);
   };
 
   const removeImage = (index: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
+    setImages((prev) => {
+      const newImages = prev.filter((_, i) => i !== index);
+      // Revoke the blob URL to free memory
+      URL.revokeObjectURL(prev[index].preview);
+      return newImages;
+    });
   };
 
   const isDisabled = (!content.trim() && images.length === 0) || isSubmitting;
@@ -76,7 +82,7 @@ export default function CreatePost({ onPost }: CreatePostProps) {
                 {images.map((image, index) => (
                   <div key={index} className="relative group">
                     <img
-                      src={image}
+                      src={image.preview}
                       alt={`Upload ${index + 1}`}
                       className="w-full h-32 object-cover rounded-lg"
                     />

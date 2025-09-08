@@ -5,7 +5,12 @@ import {
   useQueryClient,
   InfiniteData,
 } from "@tanstack/react-query";
-import { getUserPosts, getUserProfileByUsername } from "@/services/profile";
+import {
+  getUserPosts,
+  getUserProfileByUsername,
+  getCurrentUserProfile,
+  uploadAvatar,
+} from "@/services/profile";
 import { PostType, ApiPostResponse, UserProfile } from "@/types/type";
 
 export const useUserProfileByUsername = (username: string | undefined) => {
@@ -13,6 +18,14 @@ export const useUserProfileByUsername = (username: string | undefined) => {
     queryKey: ["userProfileUsername", username],
     queryFn: () => getUserProfileByUsername(username!),
     enabled: !!username,
+    staleTime: 10 * 60 * 1000,
+  });
+};
+
+export const useCurrentUserProfile = () => {
+  return useQuery<UserProfile>({
+    queryKey: ["currentUserProfile"],
+    queryFn: getCurrentUserProfile,
     staleTime: 10 * 60 * 1000,
   });
 };
@@ -82,6 +95,10 @@ export const useDeletePost = () => {
       return postId;
     },
     onSuccess: (postId) => {
+      queryClient.invalidateQueries({ queryKey: ["userPosts"] });
+
+      queryClient.invalidateQueries({ queryKey: ["feedPosts"] });
+
       queryClient.setQueryData<InfiniteData<ApiPostResponse>>(
         ["userPosts"],
         (oldData) => {
@@ -96,6 +113,51 @@ export const useDeletePost = () => {
           };
         }
       );
+    },
+  });
+};
+
+export const useUploadAvatar = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: uploadAvatar,
+    onMutate: async (file) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["currentUserProfile"] });
+
+      // Snapshot previous value
+      const previousProfile = queryClient.getQueryData(["currentUserProfile"]);
+
+      // Optimistic update
+      const previewUrl = URL.createObjectURL(file);
+      queryClient.setQueryData(["currentUserProfile"], (old) => ({
+        ...(old as UserProfile),
+        avatar: previewUrl,
+      }));
+
+      return { previousProfile, previewUrl };
+    },
+    onSuccess: (data) => {
+      // Update all profile queries that might contain the current user
+      queryClient.invalidateQueries({ queryKey: ["userProfileUsername"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUserProfile"] });
+
+      // Update user posts queries that might show the user's avatar
+      queryClient.invalidateQueries({ queryKey: ["userPosts"] });
+
+      // Also update any feed queries that might show the user's avatar
+      queryClient.invalidateQueries({ queryKey: ["feedPosts"] });
+    },
+    onError: (err, file, context) => {
+      // Rollback optimistic update
+      queryClient.setQueryData(
+        ["currentUserProfile"],
+        context?.previousProfile
+      );
+      if (context?.previewUrl) {
+        URL.revokeObjectURL(context.previewUrl);
+      }
     },
   });
 };

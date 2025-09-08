@@ -3,7 +3,7 @@ import { PostType, ApiPostResponse } from "@/types/type";
 
 interface CreatePostPayload {
   content: string;
-  images?: string[];
+  images?: File[];
 }
 
 interface GetUserFeedsParams {
@@ -22,22 +22,45 @@ export const getUserFeeds = async (
 
 export const createPost = async (data: CreatePostPayload) => {
   const url = `/posts`;
-  return instance.post(url, data);
+
+  if (data.images && data.images.length > 0) {
+    // Send as FormData for file uploads
+    const formData = new FormData();
+    formData.append("content", data.content);
+
+    data.images.forEach((image, index) => {
+      formData.append("images", image);
+    });
+
+    const response = await instance.post(url, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return response.data;
+  } else {
+    // Send as JSON for text-only posts
+    const response = await instance.post(url, { content: data.content });
+    return response.data;
+  }
 };
 
 export const likePost = async (postId: string) => {
   const url = `/posts/${postId}/like`;
-  return instance.post(url);
+  const response = await instance.post(url);
+  return response.data;
 };
 
 export const unlikePost = async (postId: string) => {
   const url = `/posts/${postId}/unlike`;
-  return instance.delete(url);
+  const response = await instance.delete(url);
+  return response.data;
 };
 
 export const deletePost = async (postId: string) => {
   const url = `/posts/${postId}`;
-  return instance.delete(url);
+  const response = await instance.delete(url);
+  return response.data;
 };
 
 // Helper function to check if current user liked a post

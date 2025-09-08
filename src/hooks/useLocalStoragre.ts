@@ -1,5 +1,5 @@
-export const getData = (key: string, defaultValue = null) => {
-  if (typeof window !== 'undefined') {
+export const getData = (key: string) => {
+  if (typeof window !== "undefined") {
     const data = localStorage.getItem(key);
     if (!data) {
       return null;
@@ -9,12 +9,12 @@ export const getData = (key: string, defaultValue = null) => {
   }
 };
 
-export const setData = (key: string, data: any) => {
-  localStorage.setItem(key, data);
+export const setData = <T>(key: string, data: T) => {
+  localStorage.setItem(key, JSON.stringify(data));
 };
 
 export const removeData = (key: string) => {
-  return new Promise((resolve: any) => {
+  return new Promise<void>((resolve) => {
     localStorage.removeItem(key);
     resolve();
   });

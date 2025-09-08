@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import WFH1Image from "@/assets/images/WFH 1.png";
 
 export default function LoginPage() {
-  const { status } = useSession();
+  const { status, update } = useSession();
   const router = useRouter();
 
   useEffect(() => {
@@ -29,6 +29,7 @@ export default function LoginPage() {
     });
 
     if (res?.ok) {
+      update();
       router.push("/");
     } else {
       alert("Đăng nhập thất bại");

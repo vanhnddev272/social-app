@@ -28,12 +28,13 @@ export default function Feed() {
     refetch,
   } = useFeedPosts();
 
+  console.log("data", data);
   const posts: PostType[] = data?.pages.flatMap((p) => p.posts) ?? [];
 
   const createPostMutation = useCreatePost();
   const deletePostMutation = useDeletePostFromFeed();
 
-  const handlePost = async (content: string, images?: string[]) => {
+  const handlePost = async (content: string, images?: File[]) => {
     if (!session?.user) return;
     await createPostMutation.mutateAsync({ content, images });
   };
@@ -113,7 +114,7 @@ export default function Feed() {
             <Post
               key={post._id}
               post={post}
-              isLiked={isPostLikedByUser(post, session?.user?.id)}
+              isLiked={isPostLikedByUser(post, session?.user?.user?._id)}
               onUpdate={(updatedPost) =>
                 handlePostUpdate(post._id, updatedPost)
               }
